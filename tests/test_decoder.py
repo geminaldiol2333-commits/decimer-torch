@@ -38,7 +38,7 @@ def handdrawn_cuda():
     return load_decimer_model(hand_drawn=True, device="cuda", dtype=torch.float32)
 
 
-@pytest.mark.parametrize("npz_path", _cases("printed"), ids=lambda p: p.stem)
+@pytest.mark.parametrize("npz_path", _cases("printed"), ids=lambda p: "missing" if p is None else p.stem)
 @torch.inference_mode()
 def test_decoder_teacher_forced_matches_tf_golden(printed_cuda, npz_path: Path) -> None:
     ref = np.load(npz_path)
@@ -70,7 +70,7 @@ def test_decoder_teacher_forced_matches_tf_golden(printed_cuda, npz_path: Path) 
     assert diff_cache_vs_tf < 1e-4, f"KV-cache vs TF golden max diff {diff_cache_vs_tf:.3e}"
 
 
-@pytest.mark.parametrize("npz_path", _cases("handdrawn"), ids=lambda p: p.stem)
+@pytest.mark.parametrize("npz_path", _cases("handdrawn"), ids=lambda p: "missing" if p is None else p.stem)
 @torch.inference_mode()
 def test_handdrawn_decoder_matches_tf_golden(handdrawn_cuda, npz_path: Path) -> None:
     ref = np.load(npz_path)
