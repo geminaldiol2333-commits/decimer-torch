@@ -23,7 +23,7 @@ def _cases(prefix: str):
     return files
 
 
-@pytest.mark.parametrize("npz_path", _cases("printed"), ids=lambda p: p.stem)
+@pytest.mark.parametrize("npz_path", _cases("printed"), ids=lambda p: "missing" if p is None else p.stem)
 def test_e2e_printed_golden_smiles_and_confidence(npz_path: Path) -> None:
     stem = npz_path.stem.split("__", 1)[1]
     img_path = IMAGES_DIR / f"{stem}.png"
@@ -42,7 +42,7 @@ def test_e2e_printed_golden_smiles_and_confidence(npz_path: Path) -> None:
         assert max_diff < 1e-3, f"Confidence max diff {max_diff:.3e}"
 
 
-@pytest.mark.parametrize("npz_path", _cases("handdrawn"), ids=lambda p: p.stem)
+@pytest.mark.parametrize("npz_path", _cases("handdrawn"), ids=lambda p: "missing" if p is None else p.stem)
 def test_e2e_handdrawn_golden_smiles(npz_path: Path) -> None:
     stem = npz_path.stem.split("__", 1)[1]
     img_path = IMAGES_DIR / f"{stem}.png"

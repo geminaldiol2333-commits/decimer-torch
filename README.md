@@ -130,6 +130,27 @@ Measured on **NVIDIA RTX PRO 4000 Blackwell** (CUDA 13.0, PyTorch `2.14.1+cu130`
 | `decimer-torch` CUDA `fp32` (Beam=3, n=20) | Top-1 17/20, Top-3 18/20 | 0.50 s | — | 409.7 ms | 2.44 img/s |
 | `decimer-torch` HandDrawn CUDA `fp32` (`b=15`, n=15) | **15 / 15 (100.0%)** | — | — | — | — |
 
+The table above is the published Blackwell RTX PRO 4000 measurement. It is not a baseline for other machines, and this repository does not re-time that GPU here.
+
+### CPU ceiling (fp32, no CUDA)
+
+On a 4-vCPU Intel Xeon, PyTorch `2.15.0+cpu`, official Zenodo fp32 weights, warm calls (model already loaded; first repeat dropped; n=7 unless noted):
+
+| Stage | Time | What limits it |
+|---|---:|---|
+| Cold weight load | 0.67 s | Reading the safetensors file. Not part of the warm number. |
+| Preprocess, 512×512 synthetic | 13.9 ms → **10.8 ms** | PNG decode plus the DECIMER filter chain |
+| Preprocess, 1600×1200 synthetic | 69.5±1.6 ms → **32.4±0.8 ms** (2.1×) | Same chain; the old contrast LUT indexed the whole frame in NumPy |
+| Encoder, batch 1, 512px | **190±2 ms** (~56 GFLOP, ~300 GFLOP/s) | EfficientNetV2-M fp32 conv. Already most of a 4-core fp32 budget |
+| Decoder | **~2.1 ms/token**, flat from step 15 to step 280 | Each step reads the transformer weights once. A 1 GB copy on this VM is ~22 GB/s |
+| Warm `predict_SMILES`, 512×512, 11 tokens | ~350 ms (before 357±10, after 336±10) | Encoder, not preprocessing |
+| Warm `predict_SMILES`, 1600×1200, 12 tokens | 434±38 ms → 361±9 ms | ~37 ms of that drop is the preprocess change; the baseline spread was ±38 ms |
+| Warm `predict_SMILES`, 302-token stress image | ~1.0 s | Decoder. Preprocess is ~12 ms either way |
+
+A 100× cut of the warm fp32 path would need the 512px call to land near 3–4 ms. That is below the encoder's fp32 arithmetic on this CPU, so it was not approached. Default fp32 still runs the full preprocess, the full encoder, and greedy decode until `<end>` or 302 tokens. `bf16`, TF32, and a lower resolution were not turned on: they are different numeric paths, and the table above already shows bf16 losing exact SMILES.
+
+`python tools/bench_infer.py --device cpu --dtype fp32` prints the same split on the machine you run it on. CUDA is reported as not measured when `torch.cuda.is_available()` is false.
+
 ---
 
 ## Verification Tests
@@ -144,6 +165,12 @@ To re-run parity/speed benchmarks (requires `tests/golden/e2e_manifest.json`):
 
 ```bash
 python tools/compare.py
+```
+
+Segmented timing that does not need the golden set (synthetic images, local device only):
+
+```bash
+python tools/bench_infer.py --device cpu --dtype fp32 --repeats 6
 ```
 
 ---

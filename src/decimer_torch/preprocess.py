@@ -16,15 +16,9 @@ _IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 _IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
 
-def _open_rgba(image_input: ImageInput) -> Image.Image:
-    if isinstance(image_input, Image.Image):
-        return image_input.convert("RGBA")
-    if isinstance(image_input, np.ndarray):
-        return Image.fromarray(image_input).convert("RGBA")
-
-    path = str(image_input)
+def _open_image(path: str) -> Image.Image:
     try:
-        return Image.open(path).convert("RGBA")
+        return Image.open(path)
     except Exception as exc:
         if type(exc).__name__ == "UnidentifiedImageError":
             try:
@@ -34,29 +28,77 @@ def _open_rgba(image_input: ImageInput) -> Image.Image:
                     f"Unidentified image {path!r}; install pillow-heif for HEIF support."
                 ) from heif_exc
             register_heif_opener()
-            return Image.open(path).convert("RGBA")
+            return Image.open(path)
         raise
 
 
+def _open_rgba(image_input: ImageInput) -> Image.Image:
+    if isinstance(image_input, Image.Image):
+        return image_input.convert("RGBA")
+    if isinstance(image_input, np.ndarray):
+        return Image.fromarray(image_input).convert("RGBA")
+    return _open_image(str(image_input)).convert("RGBA")
+
+
+def _as_loaded_image(image_input: ImageInput) -> Image.Image:
+    if isinstance(image_input, Image.Image):
+        return image_input
+    if isinstance(image_input, np.ndarray):
+        return Image.fromarray(image_input)
+    return _open_image(str(image_input))
+
+
 def remove_transparent(image_input: ImageInput) -> Image.Image:
-    """Alpha-composite an input image over a pure white RGBA background."""
-    png = _open_rgba(image_input)
-    background = Image.new("RGBA", png.size, (255, 255, 255))
-    return Image.alpha_composite(background, png)
+    """Alpha-composite an input image over a pure white RGBA background.
+
+    Opaque RGB inputs convert straight to RGBA. ``Image.convert("RGBA")`` fills
+    alpha with 255 and matches ``Image.alpha_composite`` onto white, without a
+    second full-frame blend. Images that already have a non-opaque alpha still
+    composite exactly as before.
+    """
+    im = _as_loaded_image(image_input)
+    if im.mode == "RGB":
+        return im.convert("RGBA")
+
+    rgba = im if im.mode == "RGBA" else im.convert("RGBA")
+    alpha = np.asarray(rgba)
+    if (
+        alpha.ndim == 3
+        and alpha.shape[2] == 4
+        and alpha.dtype == np.uint8
+        and int(alpha[..., 3].min()) == 255
+    ):
+        return rgba
+
+    background = Image.new("RGBA", rgba.size, (255, 255, 255))
+    return Image.alpha_composite(background, rgba)
 
 
 def increase_contrast(image: Image.Image) -> Image.Image:
-    """Apply min-max LUT contrast stretching across the RGBA array (matches TF DECIMER)."""
+    """Apply min-max LUT contrast stretching across the image (matches TF DECIMER).
+
+    The mapping is identical to ``lut[arr]`` where ``lut`` is a uint8 linspace
+    from ``vmin`` to ``vmax``. A full 0–255 input range is that identity LUT, so
+    it is returned unchanged. Every other range is applied with ``cv2.LUT``,
+    which is the same table and much faster than NumPy fancy indexing.
+    """
     arr = np.asarray(image)
-    vmin = int(np.min(arr))
-    vmax = int(np.max(arr))
+    if arr.dtype != np.uint8:
+        arr = np.ascontiguousarray(arr, dtype=np.uint8)
+    else:
+        arr = np.ascontiguousarray(arr)
+    vmin = int(arr.min()) if arr.size else 0
+    vmax = int(arr.max()) if arr.size else 0
     if vmax <= vmin:
+        return image
+    if vmin == 0 and vmax == 255:
+        # np.linspace(0, 255, 256, dtype=uint8) is exactly arange(256).
         return image
     lut = np.zeros(256, dtype=np.uint8)
     lut[vmin : vmax + 1] = np.linspace(
         start=0, stop=255, num=(vmax - vmin) + 1, endpoint=True, dtype=np.uint8
     )
-    return Image.fromarray(lut[arr])
+    return Image.fromarray(cv2.LUT(arr, lut))
 
 
 def get_bnw_image(image: Image.Image) -> Image.Image:

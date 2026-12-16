@@ -38,7 +38,7 @@ def handdrawn_cuda():
     return load_decimer_model(hand_drawn=True, device="cuda", dtype=torch.float32)
 
 
-@pytest.mark.parametrize("npz_path", _cases("printed"), ids=lambda p: p.stem)
+@pytest.mark.parametrize("npz_path", _cases("printed"), ids=lambda p: "missing" if p is None else p.stem)
 @torch.inference_mode()
 def test_printed_encoder_stages_cuda(printed_cuda, npz_path: Path) -> None:
     ref = np.load(npz_path)
@@ -63,7 +63,7 @@ def test_printed_encoder_stages_cuda(printed_cuda, npz_path: Path) -> None:
     assert enc_diff < 1e-4, f"enc_out max diff {enc_diff:.3e}"
 
 
-@pytest.mark.parametrize("npz_path", _cases("handdrawn"), ids=lambda p: p.stem)
+@pytest.mark.parametrize("npz_path", _cases("handdrawn"), ids=lambda p: "missing" if p is None else p.stem)
 @torch.inference_mode()
 def test_handdrawn_encoder_cuda(handdrawn_cuda, npz_path: Path) -> None:
     ref = np.load(npz_path)
