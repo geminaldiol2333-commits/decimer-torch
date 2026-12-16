@@ -1,0 +1,29 @@
+decimer-torch — Third-Party Notices and Attribution
+=====================================================
+
+This project is an independent pure-PyTorch reimplementation and weight
+conversion toolkit compatible with DECIMER Image Transformer v2.7.1–2.8.1.
+
+1. DECIMER Image Transformer (Kohulan/DECIMER-Image_Transformer)
+   - Upstream repository: https://github.com/Kohulan/DECIMER-Image_Transformer
+   - License: MIT License
+   - The vocabulary (`assets/vocab_smiles.json`), SELFIES/SMILES character-level
+     splitting rules (`src/decimer_torch/smiles.py`), preprocessing constants,
+     and Transformer decoder architecture are reimplemented to match upstream
+     DECIMER v2.7.1–2.8.1 behavior.
+
+2. EfficientNetV2 (google/automl)
+   - Upstream repository: https://github.com/google/automl/tree/master/efficientnetv2
+   - License: Apache License, Version 2.0
+   - The `EfficientNetV2M` backbone in `src/decimer_torch/effnetv2.py` matches
+     the EfficientNetV2-M architecture used in DECIMER's TensorFlow backbone.
+
+3. Pretrained Model Weights (Zenodo)
+   - DECIMER Printed Model v2.7.1: https://zenodo.org/records/8300489
+     (DOI: 10.5281/zenodo.8300489)
+   - DECIMER Hand-Drawn Model: https://zenodo.org/records/10781330
+     (DOI: 10.5281/zenodo.10781330)
+   - License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+   - Pretrained weights are not bundled in this repository. When downloaded or
+     converted from the official Zenodo SavedModel archives, their use and
+     redistribution remain subject to CC BY 4.0 attribution terms.

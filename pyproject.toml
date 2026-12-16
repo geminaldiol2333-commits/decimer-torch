@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "decimer-torch"
+version = "0.2.0"
+description = "Pure PyTorch + CUDA 13.0 rewrite of DECIMER 2.7.1–2.8.1 (Zero TensorFlow dependency)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "torch>=2.0.0",
+    "safetensors>=0.4.0",
+    "pillow>=10.0.0",
+    "opencv-python-headless>=4.8.0",
+    "numpy>=1.24.0",
+]
+
+[project.optional-dependencies]
+heif = ["pillow-heif>=0.13.0"]
+dev = ["pytest>=8.0.0"]
+
+[project.scripts]
+decimer-torch = "decimer_torch.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/decimer_torch"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"assets/vocab_smiles.json" = "decimer_torch/assets/vocab_smiles.json"
+"assets/model_card.json" = "decimer_torch/assets/model_card.json"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }

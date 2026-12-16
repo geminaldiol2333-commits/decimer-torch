@@ -1,0 +1,54 @@
+{
+  "name": "decimer-torch",
+  "upstream_version": "DECIMER 2.7.1",
+  "architecture": {
+    "encoder": "efficientnetv2-m (headless, 57 blocks, input 512x512x3 -> 256x512)",
+    "decoder": {
+      "num_layers": 6,
+      "d_model": 512,
+      "num_heads": 8,
+      "dff": 2048,
+      "vocab_size": 156,
+      "max_len": 302,
+      "layer_norm_eps": 1e-06
+    },
+    "active_tensors": 1115,
+    "skipped_unused_head_tensors": 7
+  },
+  "upstream_urls": {
+    "DECIMER": "https://zenodo.org/record/8300489/files/models.zip",
+    "DECIMER_HandDrawn": "https://zenodo.org/records/10781330/files/DECIMER_HandDrawn_model.zip"
+  },
+  "weights": {
+    "printed": {
+      "fp32": {
+        "path": "decimer_v2.safetensors",
+        "bytes": 311614624,
+        "sha256": "d70b29163a7163e7483ee31a881a08ac3997c51c6b8575c8ba22bc1cf49a4e20",
+        "tensors": 1115,
+        "total_elements": 77874000
+      },
+      "bf16": {
+        "path": "decimer_v2_bf16.safetensors",
+        "bytes": 155866344,
+        "sha256": "4767decc2743f11884cc69e3a5c72a6cdcff12d04612a97e6e84b5e3c327bf4e",
+        "tensors": 1115
+      }
+    },
+    "hand_drawn": {
+      "fp32": {
+        "path": "decimer_handdrawn.safetensors",
+        "bytes": 311614624,
+        "sha256": "fcf998cd51d45842fea94ed9a43163596dfb8a4d1749548d1d15c90da4966aa5",
+        "tensors": 1115,
+        "total_elements": 77874000
+      },
+      "bf16": {
+        "path": "decimer_handdrawn_bf16.safetensors",
+        "bytes": 155866344,
+        "sha256": "e3fa49fc40cbb9974cf5b464cba5b23b23c1250a9d6dec324492a26fa8666601",
+        "tensors": 1115
+      }
+    }
+  }
+}
